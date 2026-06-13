@@ -1,0 +1,40 @@
+{
+  "comment": "Two-poll sequence. Poll 1 shows a goal at minute 67. Poll 2 removes it (VAR). Used for EVENT_REVERSAL testing.",
+  "poll1": {
+    "fixture": {
+      "id": 100002,
+      "date": "2026-06-20T20:00:00+00:00",
+      "status": { "short": "2H", "elapsed": 70 }
+    },
+    "league": { "id": 1, "season": 2026 },
+    "teams": {
+      "home": { "id": 30, "name": "Argentina" },
+      "away": { "id": 40, "name": "Germany" }
+    },
+    "goals": { "home": 1, "away": 0 },
+    "events": [
+      {
+        "time": { "elapsed": 67, "extra": null },
+        "team": { "id": 30, "name": "Argentina" },
+        "type": "Goal",
+        "detail": "Normal Goal",
+        "player": { "id": 777, "name": "L. Messi" },
+        "assist": { "id": null, "name": null }
+      }
+    ]
+  },
+  "poll2": {
+    "fixture": {
+      "id": 100002,
+      "date": "2026-06-20T20:00:00+00:00",
+      "status": { "short": "2H", "elapsed": 73 }
+    },
+    "league": { "id": 1, "season": 2026 },
+    "teams": {
+      "home": { "id": 30, "name": "Argentina" },
+      "away": { "id": 40, "name": "Germany" }
+    },
+    "goals": { "home": 0, "away": 0 },
+    "events": []
+  }
+}

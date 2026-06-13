@@ -1,0 +1,31 @@
+{
+  "fixture": {
+    "id": 100001,
+    "date": "2026-06-15T16:00:00+00:00",
+    "status": { "short": "2H", "elapsed": 55 }
+  },
+  "league": { "id": 1, "season": 2026 },
+  "teams": {
+    "home": { "id": 10, "name": "Brazil" },
+    "away": { "id": 20, "name": "Mexico" }
+  },
+  "goals": { "home": 1, "away": 0 },
+  "events": [
+    {
+      "time": { "elapsed": 23, "extra": null },
+      "team": { "id": 10, "name": "Brazil" },
+      "type": "Goal",
+      "detail": "Normal Goal",
+      "player": { "id": 999, "name": "Vinicius Jr." },
+      "assist": { "id": null, "name": null }
+    },
+    {
+      "time": { "elapsed": 41, "extra": null },
+      "team": { "id": 20, "name": "Mexico" },
+      "type": "Card",
+      "detail": "Yellow Card",
+      "player": { "id": 888, "name": "H. Lozano" },
+      "assist": { "id": null, "name": null }
+    }
+  ]
+}

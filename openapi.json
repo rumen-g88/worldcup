@@ -1,0 +1,1007 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "World Cup Signal Engine",
+    "description": "Real-time fair-price and trading signal API for Polymarket 2026 FIFA World Cup markets.\n\n**Hard constraints:** this API is read-only decision support.\nIt never executes trades, accesses wallets, or manages positions.\nEvery signal carries: *Signal is decision support only. It is not financial advice.*",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "LiveMatchDetail": {
+        "type": "object",
+        "description": "Snapshot of a single in-play fixture",
+        "properties": {
+          "fixtureId": {
+            "type": "integer"
+          },
+          "apifootballFixtureId": {
+            "type": "integer"
+          },
+          "groupCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeTeamId": {
+            "type": "integer"
+          },
+          "homeTeamName": {
+            "type": "string"
+          },
+          "awayTeamId": {
+            "type": "integer"
+          },
+          "awayTeamName": {
+            "type": "string"
+          },
+          "homeGoals": {
+            "type": "integer"
+          },
+          "awayGoals": {
+            "type": "integer"
+          },
+          "minuteElapsed": {
+            "type": "integer",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "kickoffUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "homeRedCards": {
+            "type": "integer"
+          },
+          "awayRedCards": {
+            "type": "integer"
+          }
+        }
+      },
+      "ManualSignal": {
+        "type": "object",
+        "description": "Graded manual trading signal with checklist and invalidation rules",
+        "properties": {
+          "team": {
+            "type": "string"
+          },
+          "marketType": {
+            "type": "string",
+            "enum": [
+              "WINNER",
+              "ADVANCE"
+            ]
+          },
+          "rawSignal": {
+            "type": "string",
+            "enum": [
+              "BUY_YES",
+              "BUY_NO",
+              "SELL_HELD_YES",
+              "NO_TRADE"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "fair": {
+            "type": "number",
+            "description": "Model fair price 0–1"
+          },
+          "vwapFill": {
+            "type": "number",
+            "nullable": true
+          },
+          "netEdge": {
+            "type": "number",
+            "nullable": true
+          },
+          "mcStderr": {
+            "type": "number"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "disagreementSource": {
+            "type": "string",
+            "enum": [
+              "STRUCTURE",
+              "IN_MATCH",
+              "RATINGS",
+              "MIXED",
+              "NONE"
+            ]
+          },
+          "suggestedManualAction": {
+            "type": "string"
+          },
+          "signalSummary": {
+            "type": "string"
+          },
+          "manualChecklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exitTarget": {
+            "type": "number",
+            "nullable": true
+          },
+          "stopReviewLevel": {
+            "type": "number",
+            "nullable": true
+          },
+          "invalidationRules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "bookAgeMs": {
+            "type": "integer"
+          },
+          "feedLagMs": {
+            "type": "integer",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "signalAgeSeconds": {
+            "type": "number"
+          },
+          "isExpired": {
+            "type": "boolean"
+          },
+          "noTradeReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warning": {
+            "type": "string"
+          }
+        }
+      },
+      "FairPrice": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "integer"
+          },
+          "teamName": {
+            "type": "string"
+          },
+          "groupCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "marketType": {
+            "type": "string",
+            "enum": [
+              "WINNER",
+              "ADVANCE"
+            ]
+          },
+          "fair": {
+            "type": "number"
+          },
+          "mcStderr": {
+            "type": "number"
+          },
+          "marketMid": {
+            "type": "number",
+            "nullable": true
+          },
+          "gap": {
+            "type": "number",
+            "nullable": true
+          },
+          "fairLow": {
+            "type": "number"
+          },
+          "fairHigh": {
+            "type": "number"
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health — WS state, poll ages, sim age, model alarm",
+        "tags": [
+          "infra"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "wsConnected": {
+                      "type": "boolean"
+                    },
+                    "lastPolymarketBookAgeMs": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "lastFootballPollAgeMs": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "lastSimRunAgeMs": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "modelAlarm": {
+                      "type": "boolean"
+                    },
+                    "bookDesyncs": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/live": {
+      "get": {
+        "summary": "Snapshot of all currently in-play fixtures",
+        "tags": [
+          "live"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fixtureId": {
+                            "type": "integer"
+                          },
+                          "apifootballFixtureId": {
+                            "type": "integer"
+                          },
+                          "groupCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "homeTeamId": {
+                            "type": "integer"
+                          },
+                          "homeTeamName": {
+                            "type": "string"
+                          },
+                          "awayTeamId": {
+                            "type": "integer"
+                          },
+                          "awayTeamName": {
+                            "type": "string"
+                          },
+                          "homeGoals": {
+                            "type": "integer"
+                          },
+                          "awayGoals": {
+                            "type": "integer"
+                          },
+                          "minuteElapsed": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "kickoffUtc": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "homeRedCards": {
+                            "type": "integer"
+                          },
+                          "awayRedCards": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "ts": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ws/live": {
+      "get": {
+        "summary": "Real-time WebSocket stream of live match events and state",
+        "tags": [
+          "live"
+        ],
+        "description": "Connect with any WebSocket client. Messages are JSON objects.\n\n**Server → client message types:**\n- `CONNECTED` — sent immediately on connection with live snapshot + fair prices\n- `MATCH_EVENT` — goal / red-card / VAR-reversal / status-change\n- `LIVE_SNAPSHOT` — periodic full state refresh every 30 s\n- `FAIR_PRICES` — emitted after every MC simulation run\n- `PING` — heartbeat every 25 s",
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/signals": {
+      "get": {
+        "summary": "Active manual trading signals graded A–D with checklists and exit guidance",
+        "tags": [
+          "signals"
+        ],
+        "description": "Signals are computed dynamically from the latest MC sim run + live order books.\nThe `signals` table is the audit log; this endpoint always reflects current signal age.\n\n**Every signal carries:** *Signal is decision support only. It is not financial advice.\nIt does not execute trades. Verify orderbook, news, VAR status, and match state manually before trading.*",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "includeExpired",
+            "required": false,
+            "description": "Set to \"true\" to include expired signals"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "grade",
+            "required": false,
+            "description": "Comma-separated grade filter, e.g. \"A,B\""
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ManualSignal"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "simRunId": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "generatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fair-prices": {
+      "get": {
+        "summary": "Latest MC fair prices for all 48 teams — WINNER and ADVANCE markets",
+        "tags": [
+          "fair-prices"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "simRun": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "runAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "triggerType": {
+                          "type": "string"
+                        },
+                        "nSims": {
+                          "type": "integer"
+                        },
+                        "durationMs": {
+                          "type": "integer"
+                        },
+                        "ratingsVersion": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "fairPrices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FairPrice"
+                      }
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/{canonicalName}": {
+      "get": {
+        "summary": "Per-team signals, fair prices, fixture state, news adjustments, and ledger rows",
+        "tags": [
+          "teams"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "canonicalName",
+            "required": true,
+            "description": "Team canonical name, e.g. \"Brazil\""
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "team": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "canonicalName": {
+                          "type": "string"
+                        },
+                        "groupCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "fifaRank": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "fairPrices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FairPrice"
+                      }
+                    },
+                    "liveSignals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ManualSignal"
+                      }
+                    },
+                    "recentSignals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "grade": {
+                            "type": "string"
+                          },
+                          "rawSignal": {
+                            "type": "string"
+                          },
+                          "netEdge": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "summary": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "invalidatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "newsAdjustments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "goalsDelta": {
+                            "type": "number"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "books": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "marketType": {
+                            "type": "string"
+                          },
+                          "yesBestBid": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "yesBestAsk": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "yesBookAgeMs": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "ledger": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calibration": {
+      "get": {
+        "summary": "Brier score, log-loss, and reliability calibration — model vs market",
+        "tags": [
+          "calibration"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "winner": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "brier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "logLoss": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "marketBrier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "nResolved": {
+                          "type": "integer"
+                        },
+                        "verdict": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "advance": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "brier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "logLoss": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "marketBrier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "nResolved": {
+                          "type": "integer"
+                        },
+                        "verdict": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "all": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "brier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "logLoss": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "marketBrier": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "nResolved": {
+                          "type": "integer"
+                        },
+                        "verdict": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sim-runs/{id}": {
+      "get": {
+        "summary": "Full inputs hash, trigger type, and fair-price outputs for a sim run",
+        "tags": [
+          "infra"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Sim run ID (integer)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "runAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "triggerType": {
+                      "type": "string"
+                    },
+                    "triggerEventId": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "nSims": {
+                      "type": "integer"
+                    },
+                    "seed": {
+                      "type": "string"
+                    },
+                    "durationMs": {
+                      "type": "integer"
+                    },
+                    "ratingsVersion": {
+                      "type": "string"
+                    },
+                    "inputsHash": {
+                      "type": "string"
+                    },
+                    "fairPrices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FairPrice"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news-adjustment": {
+      "post": {
+        "summary": "Submit a manual goals-delta news adjustment for a team (only mutating endpoint)",
+        "tags": [
+          "admin"
+        ],
+        "description": "Adds a team-specific λ shift applied in Layers 2/3. Hard cap |goalsDelta| ≤ 0.5.\nEvery submission is fully audit-logged and triggers a recalculation.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "team",
+                  "description",
+                  "goalsDelta"
+                ],
+                "properties": {
+                  "team": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "goalsDelta": {
+                    "type": "number",
+                    "minimum": -0.5,
+                    "maximum": 0.5
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "teamId": {
+                      "type": "integer"
+                    },
+                    "teamName": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "goalsDelta": {
+                      "type": "number"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3050",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "live",
+      "description": "Real-time in-play match data (REST + WebSocket)"
+    },
+    {
+      "name": "signals",
+      "description": "Trading signals with grades, checklists, and exit guidance"
+    },
+    {
+      "name": "fair-prices",
+      "description": "Monte Carlo fair prices from the latest simulation run"
+    },
+    {
+      "name": "calibration",
+      "description": "Brier score, log-loss, and reliability calibration"
+    },
+    {
+      "name": "teams",
+      "description": "Per-team signals, fixture state, and prediction ledger"
+    },
+    {
+      "name": "admin",
+      "description": "Manual news adjustments"
+    },
+    {
+      "name": "infra",
+      "description": "Health checks and sim-run introspection"
+    }
+  ]
+}
